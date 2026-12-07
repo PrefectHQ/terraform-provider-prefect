@@ -5,10 +5,10 @@ go = "1.27.4"
 "go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "0.25.0"
 "go:github.com/BurntSushi/toml/cmd/tomlv" = "1.6.0"
 golangci-lint = "2.15.0"
-goreleaser = "2.20.3"
+goreleaser = "2.20.5"
 gotestsum = "1.13.0"
 pre-commit = "4.7.0"
-terraform = "1.17.2"
+terraform = "1.17.3"
 
 [vars]
 helper_tests_arg='specify tests as an argument: mise run <task> "TestAccResource_flow"'
