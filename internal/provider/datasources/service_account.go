@@ -181,10 +181,13 @@ func (d *ServiceAccountDataSource) Read(ctx context.Context, req datasource.Read
 		operation = "list"
 		serviceAccounts, err = client.List(ctx, []string{model.Name.ValueString()})
 
-		// The error from the API call should take precedence
-		// followed by this custom error if a specific service account is not returned
-		if err == nil && len(serviceAccounts) != 1 {
-			err = fmt.Errorf("a Service Account with the name=%s could not be found", model.Name.ValueString())
+		if err == nil && len(serviceAccounts) > 1 {
+			resp.Diagnostics.AddError(
+				"Multiple Service Accounts found",
+				fmt.Sprintf("Found %d Service Accounts named %q. Set id to select one.", len(serviceAccounts), model.Name.ValueString()),
+			)
+
+			return
 		}
 
 		if len(serviceAccounts) == 1 {
@@ -192,17 +195,17 @@ func (d *ServiceAccountDataSource) Read(ctx context.Context, req datasource.Read
 		}
 	}
 
+	if err != nil {
+		resp.Diagnostics.Append(helpers.ResourceClientErrorDiagnostic("Service Account", operation, err))
+
+		return
+	}
+
 	if serviceAccount == nil {
 		resp.Diagnostics.AddError(
 			"Error refreshing Service Account state",
 			fmt.Sprintf("Could not find Service Account with ID=%s and Name=%s", model.ID.ValueString(), model.Name.ValueString()),
 		)
-
-		return
-	}
-
-	if err != nil {
-		resp.Diagnostics.Append(helpers.ResourceClientErrorDiagnostic("Service Account", operation, err))
 
 		return
 	}
