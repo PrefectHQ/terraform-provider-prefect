@@ -160,10 +160,13 @@ func (d *WorkspaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 		operation = "list"
 		workspaces, err = client.List(ctx, []string{model.Handle.ValueString()})
 
-		// The error from the API call should take precedence
-		// followed by this custom error if a specific workspace is not returned
-		if err == nil && len(workspaces) != 1 {
-			err = fmt.Errorf("a workspace with the handle=%s could not be found", model.Handle.ValueString())
+		if err == nil && len(workspaces) > 1 {
+			resp.Diagnostics.AddError(
+				"Multiple workspaces found",
+				fmt.Sprintf("Found %d workspaces with handle %q. Set id to select one.", len(workspaces), model.Handle.ValueString()),
+			)
+
+			return
 		}
 
 		if len(workspaces) == 1 {
@@ -171,17 +174,17 @@ func (d *WorkspaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 		}
 	}
 
+	if err != nil {
+		resp.Diagnostics.Append(helpers.ResourceClientErrorDiagnostic("Workspace", operation, err))
+
+		return
+	}
+
 	if workspace == nil {
 		resp.Diagnostics.AddError(
 			"Error refreshing workspace state",
 			fmt.Sprintf("Could not find workspace with ID=%s and Handle=%s", model.ID.ValueString(), model.Handle.ValueString()),
 		)
-
-		return
-	}
-
-	if err != nil {
-		resp.Diagnostics.Append(helpers.ResourceClientErrorDiagnostic("Workspace", operation, err))
 
 		return
 	}

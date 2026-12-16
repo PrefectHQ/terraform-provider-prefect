@@ -59,3 +59,37 @@ data "prefect_service_account" "bot_by_name" {
 }
 	`, name)
 }
+
+//nolint:paralleltest // we use the resource.ParallelTest helper instead
+func TestAccDatasource_service_account_duplicate_name(t *testing.T) {
+	// Service accounts are not supported in OSS.
+	testutils.SkipTestsIfOSS(t)
+
+	randomName := testutils.NewRandomPrefixedString()
+
+	resource.ParallelTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testutils.TestAccProtoV6ProviderFactories,
+		PreCheck:                 func() { testutils.AccTestPreCheck(t) },
+		Steps: []resource.TestStep{
+			{
+				Config:      fixtureAccServiceAccountDataSourceDuplicateName(randomName),
+				ExpectError: regexp.MustCompile(`Found 2 Service Accounts named`),
+			},
+		},
+	})
+}
+
+func fixtureAccServiceAccountDataSourceDuplicateName(name string) string {
+	return fmt.Sprintf(`
+resource "prefect_service_account" "bot_one" {
+	name = "%[1]s"
+}
+resource "prefect_service_account" "bot_two" {
+	name = "%[1]s"
+}
+data "prefect_service_account" "bot_by_name" {
+	name = "%[1]s"
+	depends_on = [prefect_service_account.bot_one, prefect_service_account.bot_two]
+}
+	`, name)
+}
