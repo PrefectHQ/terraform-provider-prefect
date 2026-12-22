@@ -969,3 +969,72 @@ func testAccCheckResourceIDUnchanged(resourceName string, expectedID *string) re
 		return nil
 	}
 }
+
+// TestAccResource_deployment_clear_collections tests that removing collection
+// attributes from the configuration clears them in Prefect, rather than
+// failing with "inconsistent result after apply."
+//
+//nolint:paralleltest // we use the resource.ParallelTest helper instead
+func TestAccResource_deployment_clear_collections(t *testing.T) {
+	workspace := testutils.NewEphemeralWorkspace()
+
+	attributes := map[string]struct {
+		config string
+		check  statecheck.StateCheck
+	}{
+		"job_variables": {
+			config: `job_variables = jsonencode({ "env" : { "some-key" : "some-value" } })`,
+			check:  testutils.ExpectKnownValue("prefect_deployment.test", "job_variables", "{}"),
+		},
+		"parameters": {
+			config: `parameters = jsonencode({ "some-parameter" : "some-value" })`,
+			check:  testutils.ExpectKnownValue("prefect_deployment.test", "parameters", "{}"),
+		},
+		"pull_steps": {
+			config: `pull_steps = [{ type = "set_working_directory", directory = "/some/directory" }]`,
+			check:  testutils.ExpectKnownValueListSize("prefect_deployment.test", "pull_steps", 0),
+		},
+		"tags": {
+			config: `tags = ["test1", "test2"]`,
+			check:  testutils.ExpectKnownValueSet("prefect_deployment.test", "tags", []string{}),
+		},
+	}
+
+	for name, attribute := range attributes {
+		t.Run(name, func(t *testing.T) {
+			randomName := testutils.NewRandomPrefixedString()
+			makeConfig := func(attributeConfig string) string {
+				return fmt.Sprintf(`
+%[1]s
+
+resource "prefect_flow" "test" {
+  name = "%[2]s"
+  %[3]s
+}
+
+resource "prefect_deployment" "test" {
+  name    = "%[2]s"
+  flow_id = prefect_flow.test.id
+  %[4]s
+  %[3]s
+}
+`, workspace.Resource, randomName, workspace.IDArg, attributeConfig)
+			}
+
+			resource.ParallelTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testutils.TestAccProtoV6ProviderFactories,
+				PreCheck:                 func() { testutils.AccTestPreCheck(t) },
+				Steps: []resource.TestStep{
+					{
+						Config: makeConfig(attribute.config),
+					},
+					{
+						// The framework also verifies that the plan is empty after apply.
+						Config:            makeConfig(""),
+						ConfigStateChecks: []statecheck.StateCheck{attribute.check},
+					},
+				},
+			})
+		})
+	}
+}
