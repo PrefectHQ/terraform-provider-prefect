@@ -80,20 +80,24 @@ type DeploymentUpdate struct {
 	// Because the standard `omitempty` tag cannot emit an explicit null, these
 	// fields are encoded as json.RawMessage and populated by the concurrency
 	// payload helper in the deployment resource's Update.
+	//
+	// Slices and maps use `omitzero` rather than `omitempty`: a nil value is
+	// omitted (no change), while an empty, non-nil value is sent as `[]` or
+	// `{}` so that removing the attribute from the configuration clears it.
 	ConcurrencyLimit         json.RawMessage `json:"concurrency_limit,omitempty"`
 	ConcurrencyOptions       json.RawMessage `json:"concurrency_options,omitempty"`
 	Description              *string         `json:"description,omitempty"`
 	EnforceParameterSchema   *bool           `json:"enforce_parameter_schema,omitempty"`
 	Entrypoint               *string         `json:"entrypoint,omitempty"`
 	GlobalConcurrencyLimitID json.RawMessage `json:"global_concurrency_limit_id,omitempty"`
-	JobVariables             map[string]any  `json:"job_variables,omitempty"`
-	ParameterOpenAPISchema   map[string]any  `json:"parameter_openapi_schema,omitempty"`
-	Parameters               map[string]any  `json:"parameters,omitempty"`
+	JobVariables             map[string]any  `json:"job_variables,omitzero"`
+	ParameterOpenAPISchema   map[string]any  `json:"parameter_openapi_schema,omitzero"`
+	Parameters               map[string]any  `json:"parameters,omitzero"`
 	Path                     *string         `json:"path,omitempty"`
 	Paused                   *bool           `json:"paused,omitempty"`
-	PullSteps                []PullStep      `json:"pull_steps,omitempty"`
+	PullSteps                []PullStep      `json:"pull_steps,omitzero"`
 	StorageDocumentID        *uuid.UUID      `json:"storage_document_id,omitempty"`
-	Tags                     []string        `json:"tags,omitempty"`
+	Tags                     []string        `json:"tags,omitzero"`
 	Version                  *string         `json:"version,omitempty"`
 	WorkPoolName             *string         `json:"work_pool_name,omitempty"`
 	WorkQueueName            *string         `json:"work_queue_name,omitempty"`
