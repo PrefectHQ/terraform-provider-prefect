@@ -28,10 +28,10 @@ type BlockSchema struct {
 
 // BlockSchemaCreate is the create request payload.
 type BlockSchemaCreate struct {
-	BlockTypeID  uuid.UUID `json:"block_type_id"`
-	Capabilities []string  `json:"capabilities"`
-	Version      string    `json:"version"`
-	Fields       any       `json:"fields"`
+	BlockTypeID  uuid.UUID      `json:"block_type_id"`
+	Capabilities []string       `json:"capabilities"`
+	Version      string         `json:"version"`
+	Fields       map[string]any `json:"fields,omitempty"`
 }
 
 // BlockSchemaFilter defines the search filter payload
