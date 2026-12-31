@@ -2,7 +2,6 @@ package resources
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
@@ -207,10 +206,9 @@ func (r *BlockSchemaResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	var fields any
-	if err := json.Unmarshal([]byte(plan.Fields.ValueString()), &fields); err != nil {
-		resp.Diagnostics.Append(helpers.SerializeDataErrorDiagnostic("fields", "Block Schema", err))
-
+	fields, diags := helpers.UnmarshalOptional(plan.Fields)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
