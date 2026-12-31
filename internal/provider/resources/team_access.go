@@ -254,6 +254,8 @@ func (r *TeamAccessResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	if err := client.Upsert(ctx, plan.MemberType.ValueString(), plan.MemberID.ValueUUID()); err != nil {
 		resp.Diagnostics.Append(helpers.ResourceClientErrorDiagnostic("Team Access", "update", err))
+
+		return
 	}
 
 	teamAccess, err := client.Read(ctx, plan.TeamID.ValueUUID(), plan.MemberID.ValueUUID(), plan.MemberActorID.ValueUUID())

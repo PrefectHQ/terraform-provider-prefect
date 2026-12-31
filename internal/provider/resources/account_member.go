@@ -295,6 +295,8 @@ func (r *AccountMemberResource) Delete(ctx context.Context, req resource.DeleteR
 	err = client.Delete(ctx, id)
 	if err != nil {
 		resp.Diagnostics.Append(helpers.ResourceClientErrorDiagnostic("Account", "delete", err))
+
+		return
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
