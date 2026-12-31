@@ -210,6 +210,8 @@ func (r *WorkPoolAccessResource) Create(ctx context.Context, req resource.Create
 	})
 	if err != nil {
 		resp.Diagnostics.Append(helpers.ResourceClientErrorDiagnostic("Work Pool Access", "create", err))
+
+		return
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
